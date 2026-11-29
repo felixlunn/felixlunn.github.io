@@ -251,6 +251,20 @@ figures in the others.
 **Ready-made datasets.** Some public data appears in the FOI section without anyone uploading it, tagged with its
 source. These datasets can't be edited or deleted, and they are rebuilt with each refresh:
 - **police.uk** (Policing): crime by force, from the seat figures.
+- **Official statistics by force** (Policing; `datadash/sources/foi_police_stats.py`), each with every year so the
+  % change and trend views work:
+  - **Home Office police workforce**, 2007 onwards: officers, PCSOs, police staff and designated officers (FTE).
+  - **Home Office crime outcomes**, the last 10 years: the share of crimes recorded in each year that were charged or
+    summonsed, for all crime and the main offence groups (including rape, burglary and shoplifting), and the share
+    closed with no suspect identified.
+  - **MHCLG council tax**, the last 10 years: the police part of a Band D bill. This covers England only, because
+    Welsh precepts are set separately.
+  - **ONS domestic abuse data tool**, from 2018/19: domestic abuse crimes and incidents per 1,000 people, and how
+    those crimes were closed.
+  - **Home Office police misconduct**, from 2021/22: officers and staff referred to misconduct proceedings (and per
+    1,000 officers), and complaints about officers.
+  - They take about two minutes to download, mostly the outcomes files (about 40 MB a year), so a copy is reused for
+    up to six days between refreshes.
 - **ERIC** (Health): NHS England's Estates Returns Information Collection, trust-level, 2016/17 to 2025/26.
   - It covers car parking income, capital investment, fire safety, estates incidents, sites, energy and waste, income, and more.
   - There is one dataset per theme on each layer (Trusts, Mental health, Ambulance), with every year in each.
