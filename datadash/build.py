@@ -32,11 +32,11 @@ from .history import assemble_history
 from .http import session
 from .parties import is_lib_dem
 from .metrics import CENSUS_METRICS, THEMES, MetricMeta, census_meta, source_url
-from .registry import BY_ID, SOURCES, expected_days, skip_names
+from .registry import BY_ID, SOURCES, code_files, expected_days, skip_names
 from .sources import boundaries as bsrc
 from .sources import debates as debates_src
 from .sources import foi_geo as foi_src
-from .sources import foi_eric, foi_police
+from .sources import foi_eric, foi_police, foi_police_stats
 from .sources import lsoa as lsoa_src
 from .sources import nomis
 from .sources import scotland as scotland_src
@@ -175,20 +175,35 @@ def build(out_dir: Path, skip: set[str] | None = None) -> dict:
             c.record(src.id, src.name, src.url, "failed", str(exc)[:300])
             ref = None
 
-    # Ready-made police.uk crime by force for the FOI Policing tab (from the seat figures; needs the reference's force areas).
+    # Ready-made datasets for the FOI Policing tab (need the reference's force areas), written together to foi/police.json:
+    # police.uk crime by force (from the seat figures), and official statistics by force.
+    police_sets: list[dict] = []
     if not skipped("foi_police") and ref is not None:
         src = BY_ID["foi_police"]
         try:
             as_of = datetime.now(timezone.utc).date().isoformat()
             crime_period = next((x.get("as_of") for x in c.sources if x["id"] == "police" and x["status"] == "ok"), None)
             sets, problems = foi_police.load_police_datasets(ref, c.frames, crime_period, as_of)
-            if sets:
-                foi_police.write_police_datasets(out_dir, sets, as_of)
+            police_sets += sets
             c.record(src.id, src.name, src.url, "failed" if problems or not sets else "ok",
                      "; ".join(problems) or ", ".join(f"{d['title']}: {len(d['rows'])} forces" for d in sets), as_of)
         except Exception as exc:  # noqa: BLE001
             log.exception("FOI police.uk datasets failed")
             c.record(src.id, src.name, src.url, "failed", str(exc)[:300])
+    if not skipped("foi_police_stats") and ref is not None:
+        src = BY_ID["foi_police_stats"]
+        try:
+            as_of = datetime.now(timezone.utc).date().isoformat()
+            sets, problems = cached(src.id, lambda: foi_police_stats.load_police_stats(c.s, ref, as_of), max_age_days=src.keep,
+                                    code_files=code_files(src.module))
+            police_sets += sets
+            c.record(src.id, src.name, src.url, "failed" if problems or not sets else "ok",
+                     "; ".join(problems) or ", ".join(f"{d['title']}: {d['period']}" for d in sets), as_of)
+        except Exception as exc:  # noqa: BLE001
+            log.exception("FOI police statistics failed")
+            c.record(src.id, src.name, src.url, "failed", str(exc)[:300])
+    if police_sets:
+        foi_police.write_police_datasets(out_dir, police_sets, datetime.now(timezone.utc).date().isoformat())
 
     # NHS estates returns (ERIC) for the FOI Health tab: kept in the repository, matched to today's trusts.
     if not skipped("foi_eric") and ref is not None:
