@@ -21,10 +21,13 @@ export interface Headline {
   values: number[];
 }
 
-export function headline(ref: Reference, saved: Dataset): Headline | null {
+/** A dataset's headline figure: for several years, the % change (``"change"``, Area view and the list) or the latest
+ * year (``"latest"``, Constituency view); otherwise its first figure. Falls back to the other when it has no values. */
+export function headline(ref: Reference, saved: Dataset, prefer: "change" | "latest" = "change"): Headline | null {
   const { d, views } = withYearViews(saved);
   const view = views[0] ?? null;
-  const candidates = view ? [view.change, view.years[view.years.length - 1]] : d.columns.slice(0, 1);
+  const last = view?.years[view.years.length - 1];
+  const candidates = view && last ? (prefer === "latest" ? [last, view.change] : [view.change, last]) : d.columns.slice(0, 1);
   for (const col of candidates) {
     const rows = ranked(ref, d, col.key, false);
     const values = rows.map((r) => r.value).filter((v): v is number => v !== null);
