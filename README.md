@@ -263,6 +263,10 @@ source. These datasets can't be edited or deleted, and they are rebuilt with eac
     those crimes were closed.
   - **Home Office police misconduct**, from 2021/22: officers and staff referred to misconduct proceedings (and per
     1,000 officers), and complaints about officers.
+  - **Ministry of Justice Crown Court backlog**, from 2016, by **police force area**: open cases at the end of each
+    year and in the latest quarter (and per 1,000 residents), open violence, sexual offence and rape cases, and cases
+    received and completed each year. London's court areas add up to the Met and City of London, and one South
+    Wales area covers South Wales, Gwent and Dyfed-Powys.
   - **Ministry of Justice proven reoffending**, from 2014: adults reoffending within a year by **council**, and
     children by **youth justice service**. It is published on 2019 council boundaries, so councils merged since are
     added into their successor.
