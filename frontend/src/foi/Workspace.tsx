@@ -11,6 +11,9 @@ import { DEPARTMENT, DEPARTMENTS, GEO } from "./geographies";
 import { type Dataset, type DatasetInfo, type Department, type Geography, type NewDataset, type Reference } from "./types";
 import { SeatPicker } from "./SeatPicker";
 import { DatasetView } from "./DatasetView";
+import { restoreDetailWidth } from "./resize";
+
+restoreDetailWidth();
 /** The FOI workspace: departments, the three views (Dataset / Area / Constituency view), uploads and the seat picker. */
 
 export function Workspace({ backend, user, admin, ref_, shapes }: { backend: Backend; user: User; admin: boolean; ref_: Reference; shapes: GeoJSON.FeatureCollection }) {

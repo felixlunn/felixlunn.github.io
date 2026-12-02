@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { DetailResizer } from "./resize";
 import { campaignLine, displayName, fmtValue, ldOf, libDemServed, seatsServed, type LdScope } from "./analysis";
 import FoiMap, { type MapItem } from "./FoiMap";
 import { targets } from "./match";
@@ -86,6 +87,7 @@ export default function OrgView({ ref_, shapes, heads, scope, kind, code, setCod
   return (
     <div className="foi-main">
       <div className="foi-map-wrap">
+        <DetailResizer />
         {GEO[kind].mapNote && <div className="foi-map-note tiny">{GEO[kind].mapNote}</div>}
         <FoiMap shapes={layer} items={items} reverse={false} selected={code} highlight={highlight} onSelect={setCode}
           title="Datasets where it's in the worse half" format={(v) => `${Math.round(v)}%`} />

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { DetailResizer } from "./resize";
 import { dataUrl } from "../lib/dataUrl";
 import { forSeat, ldOf } from "./analysis";
 import FoiMap, { type MapItem } from "./FoiMap";
@@ -104,6 +105,7 @@ export default function ConstituencyView({ ref_, heads, dept, filter, seat, setS
   return (
     <div className="foi-main">
       <div className="foi-map-wrap">
+        <DetailResizer />
         <FoiMap shapes={shapes} items={items} reverse={false} selected={chosen ? seat : null} highlight={highlight} dimmed={dimmed} onSelect={setSeat}
           title="Figures in the worse half" format={(v) => `${Math.round(v)}%`} />
       </div>

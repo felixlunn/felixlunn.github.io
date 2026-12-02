@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { DetailResizer } from "./resize";
 import { usePersistentState } from "../lib/usePersistentState";
 import { canPerHead, fmtValue, forSeat, libDemServed, overallRate, points, ranked, summary, type LdScope } from "./analysis";
 import { outlier, vsMedian } from "./stats";
@@ -133,6 +134,7 @@ export function DatasetView({ d: saved, ref_, shapes, seat, backend, canEdit, re
   return (
     <div className="foi-main">
       <div className="foi-map-wrap">
+        <DetailResizer />
         {mapNote && <div className="foi-map-note tiny">{mapNote}</div>}
         <FoiMap shapes={layerShapes} items={items} reverse={col?.direction === "higher_better"} selected={selected} highlight={highlight} flagged={flaggedSet} dimmed={dimmed} onSelect={setSelected}
           title={`${col?.label ?? ""}${unit}`} format={(v) => fmtValue(col?.unit === "percent" ? Math.round(v) || 0 : v, col, ph)} exactFormat={(v) => fmtValue(v, col, ph)}

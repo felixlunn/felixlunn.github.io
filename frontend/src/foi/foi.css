@@ -43,7 +43,7 @@
 .foi-list-head { display: block; margin-top: 2px; }
 
 /* Main: map above, details below; side by side on wide screens */
-.foi-main { display: grid; grid-template-columns: 1fr minmax(380px, 460px); min-height: 0; min-width: 0; }
+.foi-main { display: grid; grid-template-columns: 1fr var(--foi-detail-w, minmax(380px, 460px)); min-height: 0; min-width: 0; }
 .foi-main.foi-empty { grid-template-columns: 1fr; }
 .foi-map-wrap, .foi-empty { position: relative; min-height: 0; }
 .foi-loading { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 3; margin: 0; padding: 6px 12px; border-radius: 8px;
@@ -257,7 +257,7 @@
 .foi-orgscore .bar span { display: block; height: 100%; background: #d73027; }
 .foi-worst { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; }
 .foi-ldline { line-height: 1.8; }
-.foi-cards { display: grid; gap: 8px; margin: 8px 0 12px; }
+.foi-cards { display: grid; gap: 8px; margin: 8px 0 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .foi-card { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; background: var(--surface-1); }
 .foi-card.worse { box-shadow: inset 3px 0 0 #d73027; }
 .foi-card-top { display: flex; justify-content: space-between; gap: 6px; align-items: flex-start; }
@@ -300,3 +300,12 @@
 .foi-source { margin-top: 2px; }
 .foi-source a { color: var(--accent); }
 .foi-kv a { word-break: break-all; }
+/* The divider between the map and the panel (resize.tsx): a strip over the map's right edge. */
+.foi-resizer { position: absolute; top: 0; bottom: 0; right: -5px; width: 10px; z-index: 5; cursor: col-resize; touch-action: none; }
+.foi-resizer::after { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; background: transparent; transition: background .15s; }
+.foi-resizer:hover::after, .foi-resizer:focus-visible::after, body.foi-resizing .foi-resizer::after { background: var(--accent); }
+.foi-resizer:focus-visible { outline: none; }
+body.foi-resizing { cursor: col-resize; user-select: none; }
+body.foi-resizing .foi-map-wrap { pointer-events: none; }
+body.foi-resizing .foi-resizer { pointer-events: auto; }
+@media (max-width: 1100px) { .foi-resizer { display: none; } .foi-main { grid-template-columns: 1fr; } }
