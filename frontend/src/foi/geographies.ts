@@ -57,6 +57,15 @@ export const GEO: Record<Geography, GeographyInfo> = {
     isArea: true, layer: "ambulance", areas: "ambulance",
     mapNote: "Ambulance trust areas follow regions and counties (the South East is split by county); Wales, Scotland and Northern Ireland each have one service.",
   },
+  council: {
+    label: "Council area", plural: "council areas", one: "Council", many: "Councils", find: "Find a council",
+    isArea: true, layer: "council", areas: "council",
+  },
+  yjs: {
+    label: "Youth justice service", plural: "youth justice services", one: "Youth justice service", many: "Youth justice", find: "Find a youth justice service",
+    isArea: true, layer: "youth_justice", areas: "youth_justice",
+    mapNote: "Youth justice services are run by county and unitary councils; some councils run one together (e.g. Bury and Rochdale, West Mercia).",
+  },
 };
 
 export interface DepartmentInfo {
@@ -70,8 +79,9 @@ export interface DepartmentInfo {
 }
 
 export const DEPARTMENTS: DepartmentInfo[] = [
-  { id: "policing", label: "Policing", geographies: ["police_force"], blurb: "FOI responses from police forces, mapped by police force area.",
-    areaViewHint: "Every dataset for one police force" },
+  { id: "policing", label: "Policing and justice", geographies: ["police_force", "council", "yjs"],
+    blurb: "FOI responses from police forces and justice bodies, by police force area, council area or youth justice service.",
+    areaViewHint: "Every dataset for one police force, council or youth justice service" },
   { id: "health", label: "Health", geographies: ["nhs_trust", "health_area", "mh_trust", "ambulance_trust"],
     blurb: "FOI responses from NHS bodies, by hospital trust, NHS area (ICBs in England, health boards in Wales), mental health trust or ambulance trust.",
     areaViewHint: "Every dataset for one trust, ICB, mental health trust or ambulance trust" },
