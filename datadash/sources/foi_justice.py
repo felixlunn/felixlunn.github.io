@@ -1,5 +1,8 @@
-"""Justice statistics by council and youth justice service for the FOI Policing/Justice tab, as ready-made datasets.
+"""Justice statistics by police force area, council and youth justice service for the FOI Policing/Justice tab, as
+ready-made datasets.
 
+* Crown Court backlog by police force area (MoJ criminal court statistics, from 2016): open cases at the end of each
+  year and in the latest quarter, by offence group, and cases received and completed each year.
 * Adult proven reoffending by council (Ministry of Justice proven reoffending geographical data, yearly cohorts from
   2014): the share of adult offenders who reoffend within a year, and reoffences per reoffender. The MoJ publishes
   it on the council boundaries of 2019, so councils since merged (e.g. Aylesbury Vale, Allerdale) are added into the
@@ -27,7 +30,7 @@ from .foi_police_stats import series_dataset
 
 log = logging.getLogger(__name__)
 
-SOURCE_URL = "https://www.gov.uk/government/collections/proven-reoffending-statistics"
+SOURCE_URL = "https://www.gov.uk/government/collections/criminal-court-statistics"
 REOFFENDING = "/government/collections/proven-reoffending-statistics"
 YOUTH_JUSTICE = "/government/collections/youth-justice-statistics"
 
@@ -186,13 +189,111 @@ def youth_justice(tables: dict[str, pd.DataFrame], reoffending: pd.DataFrame | N
         d.update({"id": "justice-youth", "geography": "yjs"})
     return d
 
+# --- Crown Court backlog -------------------------------------------------------------------------------------------
+
+# The court data's areas -> police force areas. London's areas add up to the Met and City of London; the South Wales
+# area covers South Wales, Gwent and Dyfed-Powys. Counts go on the first force; the rate per 1,000 (over the
+# combined residents) on all of them.
+SHARED_AREAS = {"london": ["E23000001", "E23000034"], "south wales": ["W15000003", "W15000002", "W15000004"]}
+CC_OFFENCES = [("violence", "01: Violence against the person", "violence"), ("sexual", "02: Sexual offences", "sexual offence"),
+               ("rape", "02: Sexual offences - Adult Rape|02: Sexual offences - Child Rape", "rape (adult and child)")]
+
+
+def quarter_label(year, quarter) -> tuple[int, int]:
+    q = int(re.sub(r"\D", "", str(quarter)) or 0)
+    return int(float(year)), q
+
+
+def crown_court_dataset(df: pd.DataFrame, ref: dict, as_of: str) -> dict | None:
+    """Crown Court open cases, receipts and disposals by police force area: open cases at the end of each calendar
+    year and in the latest quarter, receipts and disposals in each full year."""
+    from .courts import area_key
+    from .foi_police_stats import force_index, norm as force_norm
+    idx = force_index(ref)
+    pop = {a["code"]: a.get("population") or 0 for a in ref["layers"]["police"]["areas"]}
+    d = df[df["lcjb_area"].astype(str).str.contains("LCJB")].copy()
+    d["area"] = d["lcjb_area"].astype(str).map(area_key)
+    yq = [quarter_label(y, q) for y, q in zip(d["year"], d["quarter"])]
+    d["y"], d["q"] = [a for a, _ in yq], [b for _, b in yq]
+    latest = max(zip(d["y"], d["q"]))
+    full_years = sorted({y for y in d["y"].unique() if (d[d["y"] == y]["q"].max() == 4)})
+
+    def codes(area: str) -> list[str]:
+        shared = SHARED_AREAS.get(area)
+        if shared:
+            return shared
+        code = idx.get(force_norm(area))
+        return [code] if code else []
+
+    data: dict = defaultdict(dict)
+
+    def put(key: str, area: str, period: str, v: float, rate: bool = False):
+        cs = codes(area)
+        if not cs:
+            return
+        if rate:
+            p = sum(pop.get(c, 0) for c in cs)
+            for c in cs:
+                if p:
+                    data[key][(c, period)] = v * 1000 / p
+        else:
+            data[key][(cs[0], period)] = v
+
+    rdos = d["rdos"].astype(str)
+    offence = d["offence_group"].astype(str)
+    allo = offence.str.startswith("00")
+    snapshots = [(y, 4, str(y)) for y in full_years] + ([(latest[0], latest[1], f"{latest[0]} Q{latest[1]}")] if latest[1] != 4 else [])
+    for y, q, label in snapshots:
+        at = (d["y"] == y) & (d["q"] == q) & rdos.str.contains("Open")
+        for area, v in d[at & allo].groupby("area")["value"].sum().items():
+            put("open", area, label, v)
+            put("per_1k", area, label, v, rate=True)
+        for key, pat, _ in CC_OFFENCES:
+            sel = offence.str.fullmatch(pat.replace("(", r"\(").replace(")", r"\)"))
+            for area, v in d[at & sel].groupby("area")["value"].sum().items():
+                put(f"open_{key}", area, label, v)
+    for y in full_years:
+        for key, word in (("receipts", "Receipts"), ("disposals", "Disposals")):
+            sel = (d["y"] == y) & rdos.str.contains(word) & allo
+            for area, v in d[sel].groupby("area")["value"].sum().items():
+                put(key, area, str(y), v)
+    series = [{"key": "per_1k", "label": "Open Crown Court cases per 1,000 residents", "unit": "rate", "direction": "higher_worse"},
+              {"key": "open", "label": "Open Crown Court cases", "unit": "count", "direction": "higher_worse"},
+              *({"key": f"open_{k}", "label": f"Open {lab} cases", "unit": "count", "direction": "higher_worse"} for k, _, lab in CC_OFFENCES),
+              {"key": "receipts", "label": "New Crown Court cases in the year", "unit": "count", "direction": "neutral"},
+              {"key": "disposals", "label": "Crown Court cases completed in the year", "unit": "count", "direction": "higher_better"}]
+    notes = ("Ministry of Justice criminal court statistics: Crown Court cases waiting to be dealt with (open) at the end of "
+             "each year and in the latest quarter, and cases received and completed each year, by the criminal justice "
+             "area the court is in. Those areas follow police force areas, except that London's add up to the Met and City "
+             "of London and one South Wales area covers South Wales, Gwent and Dyfed-Powys: their counts are shown on the "
+             "Met and South Wales, and the rate per 1,000 residents on every force they cover.")
+    ds = series_dataset("crown-court", "Crown Court backlog by area (MoJ)", "Ministry of Justice", notes, series, data,
+                        {a["code"]: a["name"] for a in ref["layers"]["police"]["areas"]}, as_of, "MoJ")
+    if ds:
+        ds["id"] = "justice-crown-court"
+    return ds
+
+
+def load_crown_court(s: requests.Session, ref: dict, as_of: str) -> dict | None:
+    from .courts import find_tool, read_pivot_cache
+    url, _ = find_tool(s)
+    r = s.get(url, timeout=300)
+    r.raise_for_status()
+    return crown_court_dataset(read_pivot_cache(r.content), ref, as_of)
+
 # --- All -----------------------------------------------------------------------------------------------------------
 
 def load_justice(s: requests.Session, ref: dict, as_of: str) -> tuple[list[dict], list[str]]:
     """The datasets that loaded, and a problem line for each that didn't."""
     sets, problems = [], []
+    try:
+        d = load_crown_court(s, ref, as_of)
+        sets.append(d) if d else problems.append("Crown Court backlog: too few areas")
+    except Exception as exc:  # noqa: BLE001
+        log.exception("Crown Court backlog failed")
+        problems.append(f"Crown Court backlog: {str(exc)[:150]}")
     if "council" not in ref["layers"] or "youth_justice" not in ref["layers"]:
-        return [], ["no council or youth justice areas in the FOI reference"]
+        return sets, problems + ["no council or youth justice areas in the FOI reference"]
     reoff = None
     try:
         reoff = load_reoffending_table(s)

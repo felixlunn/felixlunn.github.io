@@ -343,7 +343,7 @@ SOURCES: list[Source] = [
     Source("foi_police", "FOI: police.uk crime by force", foi_police_src.SOURCE_URL, stage="post", module=foi_police_src.__name__),
     Source("foi_police_stats", "FOI: police workforce, charge rates, precept, domestic abuse and misconduct by force",
            foi_police_stats_src.SOURCE_URL, stage="post", module=foi_police_stats_src.__name__, keep=6),
-    Source("foi_justice", "FOI: reoffending by council and youth justice by service", foi_justice_src.SOURCE_URL, stage="post",
+    Source("foi_justice", "FOI: Crown Court backlog by area, reoffending by council and youth justice by service", foi_justice_src.SOURCE_URL, stage="post",
            module=foi_justice_src.__name__, keep=6),
     Source("foi_eric", "FOI: NHS estates returns (ERIC) by trust", foi_eric_src.SOURCE_URL, stage="post", module=foi_eric_src.__name__,
            every=ANNUAL),  # overdue once a new year's returns are out and not yet added to the file
