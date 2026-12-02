@@ -79,7 +79,7 @@ export interface DepartmentInfo {
 }
 
 export const DEPARTMENTS: DepartmentInfo[] = [
-  { id: "policing", label: "Policing and justice", geographies: ["police_force", "council", "yjs"],
+  { id: "policing", label: "Policing/Justice", geographies: ["police_force", "council", "yjs"],
     blurb: "FOI responses from police forces and justice bodies, by police force area, council area or youth justice service.",
     areaViewHint: "Every dataset for one police force, council or youth justice service" },
   { id: "health", label: "Health", geographies: ["nhs_trust", "health_area", "mh_trust", "ambulance_trust"],

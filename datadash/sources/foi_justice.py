@@ -1,4 +1,4 @@
-"""Justice statistics by council and youth justice service for the FOI Policing and justice tab, as ready-made datasets.
+"""Justice statistics by council and youth justice service for the FOI Policing/Justice tab, as ready-made datasets.
 
 * Adult proven reoffending by council (Ministry of Justice proven reoffending geographical data, yearly cohorts from
   2014): the share of adult offenders who reoffend within a year, and reoffences per reoffender. The MoJ publishes
