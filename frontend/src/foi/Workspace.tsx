@@ -45,6 +45,9 @@ export function Workspace({ backend, user, admin, ref_, shapes }: { backend: Bac
   useEffect(() => { setOrgKind(DEPARTMENT[dept].geographies[0]); setOrgCode(null); }, [dept]);
   const heads = useMemo(() => (allLoaded ? (datasets ?? []) : []).map((d) => loaded.get(d.id)).filter((d): d is Dataset => !!d)
     .map((d) => headline(ref_, d)).filter((h): h is Headline => h !== null), [allLoaded, datasets, loaded, ref_]);
+  // Constituency view shows each dataset's latest year (Area view and the list, its change over the years).
+  const seatHeads = useMemo(() => (allLoaded ? (datasets ?? []) : []).map((d) => loaded.get(d.id)).filter((d): d is Dataset => !!d)
+    .map((d) => headline(ref_, d, "latest")).filter((h): h is Headline => h !== null), [allLoaded, datasets, loaded, ref_]);
   const keep = useCallback((ds: Dataset[]) => setLoaded((m) => new Map([...m, ...ds.map((d) => [d.id, d] as const)])), []);
 
   const reload = useCallback(() => {
@@ -127,7 +130,7 @@ export function Workspace({ backend, user, admin, ref_, shapes }: { backend: Bac
             {mode !== "datasets" && !areaReady ? <p className="small muted">Loading every dataset…</p> : mode === "orgs" ? (
               <OrgSidebar ref_={ref_} heads={heads} dept={dept} scope={scope} kind={orgKind} setKind={setOrgKind} code={orgCode} setCode={setOrgCode} />
             ) : mode === "seats" ? (
-              <ConstituencySidebar ref_={ref_} heads={heads} filter={seatFilter} setFilter={setSeatFilter} seat={seat} setSeat={setSeat} />
+              <ConstituencySidebar ref_={ref_} heads={seatHeads} filter={seatFilter} setFilter={setSeatFilter} seat={seat} setSeat={setSeat} />
             ) : datasets === null ? <p className="small muted">Loading…</p> : !datasets.length ? (
               <p className="small muted">None yet. Upload the first FOI response for {info.label.toLowerCase()}.</p>
             ) : (
@@ -157,7 +160,7 @@ export function Workspace({ backend, user, admin, ref_, shapes }: { backend: Bac
             <p className="foi-loading small">{mode === "datasets" ? `Loading ${activeInfo!.title}…` : `Loading every dataset for ${mode === "orgs" ? "Area" : "Constituency"} view…`}</p>
           </div>
         ) : mode === "seats" ? (
-          <ConstituencyView ref_={ref_} heads={heads} dept={dept} filter={seatFilter} seat={seat} setSeat={setSeat}
+          <ConstituencyView ref_={ref_} heads={seatHeads} dept={dept} filter={seatFilter} seat={seat} setSeat={setSeat}
             onOpenDataset={(id) => { setActiveId(id); setMode("datasets"); }} />
         ) : mode === "orgs" ? (
           <OrgView ref_={ref_} shapes={shapes} heads={heads} scope={scope} kind={orgKind} code={orgCode} setCode={setOrgCode}

@@ -214,6 +214,10 @@ describe("by organisation", () => {
       rows: [{ code: "T1", source_name: "", values: { n: 10 } }, { code: "T2", source_name: "", values: { n: 50 } }, { code: "T3", source_name: "", values: { n: 30 } }] } as never;
     const h1 = headline(ref, waits)!, h2 = headline(ref, staff)!;
     expect(h1.col.label).toBe("% change 2023 to 2024"); // multi-year: the change is the headline
+    const latest = headline(ref, waits, "latest")!; // Constituency view: the latest year instead
+    expect(latest.col.period).toBe("2024");
+    expect(latest.byCode.get("T1")!.value).toBe(200);
+    expect(headline(ref, staff, "latest")!.col.label).toBe("Nurses"); // a single figure stays as it is
     expect(h1.byCode.get("T1")!.value).toBe(100);
     expect(worseHalf(h1, 100)).toBe(true); // rising waits, above the median (+10%)
     expect(worseHalf(h2, 10)).toBe(true); // fewer nurses than the median (30)
