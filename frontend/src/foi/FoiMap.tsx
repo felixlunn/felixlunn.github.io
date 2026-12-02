@@ -24,6 +24,8 @@ interface Props {
   /** The key: what is shown, and how to write its values. */
   title?: string;
   format?: (v: number) => string;
+  /** For the boundaries people set themselves (shown as typed); defaults to ``format``. */
+  exactFormat?: (v: number) => string;
   onSelect: (code: string) => void;
   /** The key's own boundaries, set by the user (null: automatic, equal-sized bands). Given with onCustomBreaks,
    * the key offers "Set my own key". */
@@ -40,7 +42,7 @@ function css(name: string) { return getComputedStyle(document.documentElement).g
 
 const NONE = new Set<string>();
 
-export default function FoiMap({ shapes, items, reverse, selected, highlight, flagged = NONE, dimmed = NONE, title, format = (v) => v.toLocaleString("en-GB"), onSelect,
+export default function FoiMap({ shapes, items, reverse, selected, highlight, flagged = NONE, dimmed = NONE, title, format = (v) => v.toLocaleString("en-GB"), exactFormat = format, onSelect,
   customBreaks = null, onCustomBreaks, band = null, onBand }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
@@ -61,7 +63,7 @@ export default function FoiMap({ shapes, items, reverse, selected, highlight, fl
       const used = breaks.length + 1;
       const step = (colours.length - 1) / Math.max(used - 1, 1);
       const counts = bandCounts(items.map((i) => i.value), breaks);
-      return bands(breaks, format).map((b) => ({ colour: colours[Math.round(b.k * step)], text: b.label, k: b.k, n: counts[b.k] }));
+      return bands(breaks, exactFormat).map((b) => ({ colour: colours[Math.round(b.k * step)], text: b.label, k: b.k, n: counts[b.k] }));
     }
     const vals = items.map((i) => i.value).filter((v): v is number => v !== null).sort((a, b) => a - b);
     if (!vals.length) return [];
@@ -72,11 +74,11 @@ export default function FoiMap({ shapes, items, reverse, selected, highlight, fl
       const inClass = vals.filter((v) => classify(v, breaks) === k);
       if (inClass.length) {
         const lo = inClass[0], hi = inClass[inClass.length - 1];
-        out.push({ colour: colours[Math.round(k * step)], text: lo === hi ? format(lo) : `${format(lo)} – ${format(hi)}`, k, n: inClass.length });
+        out.push({ colour: colours[Math.round(k * step)], text: format(lo) === format(hi) ? format(lo) : `${format(lo)} – ${format(hi)}`, k, n: inClass.length });
       }
     }
     return out.reverse();
-  }, [items, breaks, colours, customBreaks, format]);
+  }, [items, breaks, colours, customBreaks, format, exactFormat]);
   const colour = (v: number | null) => {
     if (v === null) return css("--map-nodata");
     const used = breaks.length + 1;
