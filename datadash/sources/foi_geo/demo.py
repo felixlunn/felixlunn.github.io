@@ -46,4 +46,7 @@ def demo_reference(geo: dict, seats: list[dict], population: dict[str, float], r
     mental_health = [{**a, "code": a["code"].replace("DEMO-MH", "DMH"), "name": a["name"].replace("Demo mental health", "Demo Mental Health NHS Trust")}
                      for a in blocks(4, 6, "DEMO-MH", "Demo mental health")]
     ambulance = [{**a, "name": f"Demo Ambulance Service {a['code'][-2:]}"} for a in blocks(2, 4, "DEMO-AMB", "Demo ambulance")]
-    return assemble(geo, seats, population, police, health, courts, trusts, "demo", catchments, mental_health, ambulance)
+    council = blocks(14, 22, "DEMO-LAD", "Demo council")
+    youth_justice = [{**a, "aliases": [a["name"]]} for a in blocks(8, 12, "DEMO-YJS", "Demo youth justice service")]
+    return assemble(geo, seats, population, police, health, courts, trusts, "demo", catchments, mental_health, ambulance,
+                    council, youth_justice)

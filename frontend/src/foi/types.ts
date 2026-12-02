@@ -1,9 +1,9 @@
 /** FOI research section: shared types. */
 
 export type Department = "policing" | "health";
-export type Geography = "police_force" | "court" | "nhs_trust" | "health_area" | "mh_trust" | "ambulance_trust";
+export type Geography = "police_force" | "court" | "nhs_trust" | "health_area" | "mh_trust" | "ambulance_trust" | "council" | "yjs";
 /** Reference layers of areas (police force areas, NHS areas, mental health and ambulance trust areas). */
-export type AreaLayer = "police" | "health" | "mental_health" | "ambulance";
+export type AreaLayer = "police" | "health" | "mental_health" | "ambulance" | "council" | "youth_justice";
 export type Direction = "higher_worse" | "higher_better" | "neutral";
 
 export interface RefArea {
@@ -31,7 +31,7 @@ export interface Reference {
   as_of: string;
   /** mental_health and ambulance are missing from reference files built before Nov 2026. */
   layers: { police: { label: string; areas: RefArea[] }; health: { label: string; areas: RefArea[] } }
-    & Partial<Record<"mental_health" | "ambulance", { label: string; areas: RefArea[] }>>;
+    & Partial<Record<"mental_health" | "ambulance" | "council" | "youth_justice", { label: string; areas: RefArea[] }>>;
   points: { courts?: RefCourt[]; trusts?: RefTrust[] };
   /** ld: "held" (Lib Dem seat) or "target" (Lib Dems second in 2024). */
   seats: { code: string; name: string; mp: string | null; party: string | null; lon?: number; lat?: number; ld?: "held" | "target" }[];

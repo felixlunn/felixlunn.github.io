@@ -36,7 +36,7 @@ from .registry import BY_ID, SOURCES, code_files, expected_days, skip_names
 from .sources import boundaries as bsrc
 from .sources import debates as debates_src
 from .sources import foi_geo as foi_src
-from .sources import foi_eric, foi_police, foi_police_stats
+from .sources import foi_eric, foi_justice, foi_police, foi_police_stats
 from .sources import lsoa as lsoa_src
 from .sources import nomis
 from .sources import scotland as scotland_src
@@ -201,6 +201,18 @@ def build(out_dir: Path, skip: set[str] | None = None) -> dict:
                      "; ".join(problems) or ", ".join(f"{d['title']}: {d['period']}" for d in sets), as_of)
         except Exception as exc:  # noqa: BLE001
             log.exception("FOI police statistics failed")
+            c.record(src.id, src.name, src.url, "failed", str(exc)[:300])
+    if not skipped("foi_justice") and ref is not None:
+        src = BY_ID["foi_justice"]
+        try:
+            as_of = datetime.now(timezone.utc).date().isoformat()
+            sets, problems = cached(src.id, lambda: foi_justice.load_justice(c.s, ref, as_of), max_age_days=src.keep,
+                                    code_files=code_files(src.module))
+            police_sets += sets
+            c.record(src.id, src.name, src.url, "failed" if problems or not sets else "ok",
+                     "; ".join(problems) or ", ".join(f"{d['title']}: {d['period']}" for d in sets), as_of)
+        except Exception as exc:  # noqa: BLE001
+            log.exception("FOI justice statistics failed")
             c.record(src.id, src.name, src.url, "failed", str(exc)[:300])
     if police_sets:
         foi_police.write_police_datasets(out_dir, police_sets, datetime.now(timezone.utc).date().isoformat())

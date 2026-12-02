@@ -149,7 +149,8 @@ def build_demo(out_dir: Path, n: int = 650, seed: int = 42) -> dict:
     ref, areas = demo_reference(geo, seats, frames["population"]["num"].to_dict(), rng)
     write_foi(out_dir, ref, areas)
     from .sources.foi_police import demo_police_datasets, write_police_datasets
-    write_police_datasets(out_dir, demo_police_datasets(ref, rng), "demo")
+    from .sources.foi_justice import demo_justice
+    write_police_datasets(out_dir, demo_police_datasets(ref, rng) + demo_justice(ref, rng), "demo")
     from .sources.foi_eric import demo_eric_datasets, write_eric_datasets
     write_eric_datasets(out_dir, demo_eric_datasets(ref), "demo")
     return finish(out_dir, geo, seats, metrics, values, sources, demo=True, debates=debates, history=history,

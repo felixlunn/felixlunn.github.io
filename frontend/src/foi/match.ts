@@ -10,6 +10,8 @@ const STOP: Record<Geography, RegExp> = {
   health_area: /\b(the|nhs|integrated care board|icb|university|local health board|health board|lhb|board)\b/g,
   mh_trust: /\b(the|nhs|foundation|trust|ft)\b/g,
   ambulance_trust: /\b(the|nhs|foundation|trust|ft|service|services|university)\b/g,
+  council: /\b(the|council|borough|district|county|city|metropolitan|royal|of)\b/g,
+  yjs: /\b(the|youth|justice|offending|service|team|yjs|yos|yot|council|borough|county|city|of)\b/g,
 };
 
 export function norm(s: string): string {

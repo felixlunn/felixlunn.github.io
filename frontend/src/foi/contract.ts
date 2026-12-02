@@ -19,7 +19,7 @@ export function checkReference(r: unknown): Problems {
   field(p, o, "points", ["object"], "reference");
   field(p, o, "seats", ["array"], "reference");
   const layers = (o.layers ?? {}) as Record<string, { areas?: unknown }>;
-  for (const l of ["police", "health", "mental_health", "ambulance"]) {
+  for (const l of ["police", "health", "mental_health", "ambulance", "council", "youth_justice"]) {
     if (l !== "police" && l !== "health" && layers[l] === undefined) continue;  // added Nov 2026: older files lack them
     field(p, layers, l, ["object"], "reference.layers");
     each(p, layers[l]?.areas, `layers.${l}.areas`, (a, at) => {

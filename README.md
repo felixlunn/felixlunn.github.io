@@ -251,7 +251,7 @@ figures in the others.
 **Ready-made datasets.** Some public data appears in the FOI section without anyone uploading it, tagged with its
 source. These datasets can't be edited or deleted, and they are rebuilt with each refresh:
 - **police.uk** (Policing): crime by force, from the seat figures.
-- **Official statistics by force** (Policing; `datadash/sources/foi_police_stats.py`), each with every year so the
+- **Official statistics by force, council and youth justice service** (Policing and justice; `datadash/sources/foi_police_stats.py`), each with every year so the
   % change and trend views work:
   - **Home Office police workforce**, 2007 onwards: officers, PCSOs, police staff and designated officers (FTE).
   - **Home Office crime outcomes**, the last 10 years: the share of crimes recorded in each year that were charged or
@@ -263,6 +263,14 @@ source. These datasets can't be edited or deleted, and they are rebuilt with eac
     those crimes were closed.
   - **Home Office police misconduct**, from 2021/22: officers and staff referred to misconduct proceedings (and per
     1,000 officers), and complaints about officers.
+  - **Ministry of Justice proven reoffending**, from 2014: adults reoffending within a year by **council**, and
+    children by **youth justice service**. It is published on 2019 council boundaries, so councils merged since are
+    added into their successor.
+  - **Youth Justice Board local level data**, from 2014/15, by **youth justice service**: children cautioned or
+    sentenced, proven offences, and custodial sentences.
+  - The Policing and justice tab maps police force areas, councils (England and Wales) and youth justice
+    services. Youth justice services are built from councils (county and unitary), with the services councils run
+    together merged (see `datadash/sources/foi_geo/council_layers.py`).
   - They take about two minutes to download, mostly the outcomes files (about 40 MB a year), so a copy is reused for
     up to six days between refreshes.
 - **ERIC** (Health): NHS England's Estates Returns Information Collection, trust-level, 2016/17 to 2025/26.
