@@ -135,7 +135,7 @@ export function DatasetView({ d: saved, ref_, shapes, seat, backend, canEdit, re
       <div className="foi-map-wrap">
         {mapNote && <div className="foi-map-note tiny">{mapNote}</div>}
         <FoiMap shapes={layerShapes} items={items} reverse={col?.direction === "higher_better"} selected={selected} highlight={highlight} flagged={flaggedSet} dimmed={dimmed} onSelect={setSelected}
-          title={`${col?.label ?? ""}${unit}`} format={(v) => fmtValue(v, col, ph)}
+          title={`${col?.label ?? ""}${unit}`} format={(v) => fmtValue(col?.unit === "percent" ? Math.round(v) || 0 : v, col, ph)} exactFormat={(v) => fmtValue(v, col, ph)}
           customBreaks={customBreaks} onCustomBreaks={setCustomBreaks} band={band} onBand={setBand} />
       </div>
       <section className="foi-detail">
