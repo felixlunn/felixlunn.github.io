@@ -26,7 +26,7 @@ export function DatasetView({ d: saved, ref_, shapes, seat, backend, canEdit, re
 }) {
   // Several years: an average per year and a % change are worked out and offered as the standard maps.
   const { d, views } = useMemo(() => withYearViews(saved), [saved]);
-  const [colKey, setColKey] = useState(views[0]?.change.key ?? d.columns[0]?.key ?? "");
+  const [colKey, setColKey] = useState(views[0]?.average.key ?? d.columns[0]?.key ?? "");
   const col = d.columns.find((c) => c.key === colKey);
   const view = views.find((v) => [v.average.key, v.change.key, ...v.years.map((y) => y.key)].includes(colKey)) ?? null;
   const [perHead, setPerHead] = useState(false);
