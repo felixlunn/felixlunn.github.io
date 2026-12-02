@@ -302,6 +302,15 @@ describe("ready-made datasets alongside uploads", () => {
   });
 });
 
+describe("ready-made data links to its source", () => {
+  it("keeps an https source link and drops anything else", async () => {
+    const { normaliseDataset } = await import("./contract");
+    const base = { id: "x", title: "X", department: "policing", geography: "police_force", columns: [], rows: [], builtin: "Home Office" };
+    expect(normaliseDataset({ ...base, source_url: "https://www.gov.uk/government/statistics/x" })!.source_url).toBe("https://www.gov.uk/government/statistics/x");
+    expect(normaliseDataset({ ...base, source_url: "javascript:alert(1)" })!.source_url).toBeUndefined();
+  });
+});
+
 describe("Health map layers", () => {
   it("lists mental health and ambulance trusts as areas, and keeps them off the Trusts layer", async () => {
     const { targets } = await import("./match");

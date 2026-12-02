@@ -89,6 +89,8 @@ export interface Dataset {
   unmatched: { source_name: string; values: Record<string, Cell> }[];
   /** Ready-made public data (e.g. "police.uk"), built with the site's data: read-only, and never in the database. */
   builtin?: string;
+  /** Ready-made data: the web page it was taken from. */
+  source_url?: string;
   /** Saved at upload, so datasets can be listed without their rows. null on datasets saved before summaries. */
   summary: DatasetSummary | null;
   file_path: string | null;

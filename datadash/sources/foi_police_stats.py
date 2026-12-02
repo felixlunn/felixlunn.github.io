@@ -74,7 +74,7 @@ def ys(start: int) -> str:
 
 
 def series_dataset(ds_id: str, title: str, authority: str, notes: str, series: list[dict], data: dict, names: dict, as_of: str,
-                   builtin: str) -> dict | None:
+                   builtin: str, source_url: str | None = None) -> dict | None:
     """A dataset from {series key: {(code, period): value}}: a column per series per period (periods sorted).
     ``series``: [{"key", "label", "unit", "direction"}], the first being the headline."""
     cols, rows = [], defaultdict(dict)
@@ -91,7 +91,8 @@ def series_dataset(ds_id: str, title: str, authority: str, notes: str, series: l
     periods = sorted({c["period"] for c in cols})
     d = _dataset(ds_id, title, f"{periods[0]} to {periods[-1]}", notes, cols,
                  [{"code": c, "source_name": names.get(c, c), "values": v} for c, v in sorted(rows.items())], as_of)
-    d.update({"id": f"police-{ds_id}", "builtin": builtin, "authority": authority, "created_by_email": builtin})
+    d.update({"id": f"police-{ds_id}", "builtin": builtin, "authority": authority, "created_by_email": builtin,
+              "source_url": source_url or SOURCE_URL})
     return d
 
 # --- Workforce -----------------------------------------------------------------------------------------------------
@@ -126,7 +127,8 @@ def load_workforce(s: requests.Session, ref: dict, as_of: str) -> dict | None:
              "police staff and designated officers, as at 31 March each year. Use 'per 100,000 residents' to compare forces "
              "of different sizes (residents now, not in each year).")
     series = [{"key": k, "label": lab, "unit": "count", "direction": d} for _, k, lab, d in WORKER_SERIES]
-    return series_dataset("workforce", "Police workforce (Home Office)", "Home Office", notes, series, data, names(ref), as_of, "Home Office")
+    return series_dataset("workforce", "Police workforce (Home Office)", "Home Office", notes, series, data, names(ref), as_of, "Home Office",
+                          govuk.SITE + WORKFORCE)
 
 # --- Charge rates (crime outcomes) ---------------------------------------------------------------------------------
 
@@ -232,7 +234,8 @@ def load_outcomes(s: requests.Session, ref: dict, as_of: str) -> dict | None:
     notes = ("Home Office crime outcomes open data: of the crimes each force recorded in the year, the share charged or "
              "summonsed (and, for all crime, the share closed with no suspect identified), as at the time the data were "
              "extracted; crimes still under investigation count as not charged. Fraud is excluded (recorded by Action Fraud).")
-    return series_dataset("charge-rates", "Charge rates by force (Home Office)", "Home Office", notes, series, data, names(ref), as_of, "Home Office")
+    return series_dataset("charge-rates", "Charge rates by force (Home Office)", "Home Office", notes, series, data, names(ref), as_of, "Home Office",
+                          govuk.SITE + OUTCOMES)
 
 # --- Police precept ------------------------------------------------------------------------------------------------
 
@@ -274,7 +277,7 @@ def precept_rows(sheets: dict[str, pd.DataFrame], idx: dict[str, str]) -> dict[s
 def load_precept(s: requests.Session, ref: dict, as_of: str, this_year: int) -> dict | None:
     idx = force_index(ref)
     data: dict = {"precept": {}}
-    found = 0
+    found, page = 0, None
     for y in range(this_year, this_year - 15, -1):
         if found >= PRECEPT_YEARS:
             break
@@ -294,13 +297,15 @@ def load_precept(s: requests.Session, ref: dict, as_of: str, this_year: int) -> 
             log.warning("Police precept %s: only %d forces found", y, len(got))
             continue
         found += 1
+        page = page or govuk.SITE + PRECEPT.format(y=y, y1=y + 1)  # the newest year read
         for code, v in got.items():
             data["precept"][(code, ys(y))] = v
     notes = ("MHCLG council tax levels: the police part of an average Band D council tax bill, in pounds, each year. England "
              "only (Welsh precepts are set separately). The Met's is the police part of the Greater London Authority precept; "
              "Greater Manchester, West Yorkshire, South Yorkshire and York and North Yorkshire's are set by their mayors.")
     series = [{"key": "precept", "label": "Band D police precept (£)", "unit": "money", "direction": "higher_worse"}]
-    return series_dataset("precept", "Police council tax precept (MHCLG)", "MHCLG", notes, series, data, names(ref), as_of, "MHCLG")
+    return series_dataset("precept", "Police council tax precept (MHCLG)", "MHCLG", notes, series, data, names(ref), as_of, "MHCLG",
+                          page)
 
 # --- Domestic abuse ------------------------------------------------------------------------------------------------
 
@@ -401,7 +406,7 @@ def load_domestic_abuse(s: requests.Session, ref: dict, as_of: str) -> dict | No
              "crimes and incidents recorded by each force in the year ending March, per 1,000 people, and how those crimes "
              "were closed. Forces differ in how they flag domestic abuse.")
     series = [{"key": k, "label": lab, "unit": u, "direction": d} for k, lab, _, u, d in DA_COLUMNS]
-    return series_dataset("domestic-abuse", "Domestic abuse by force (ONS)", "ONS", notes, series, data, names(ref), as_of, "ONS")
+    return series_dataset("domestic-abuse", "Domestic abuse by force (ONS)", "ONS", notes, series, data, names(ref), as_of, "ONS", DOMESTIC_ABUSE)
 
 # --- Misconduct ----------------------------------------------------------------------------------------------------
 
@@ -447,6 +452,7 @@ def misconduct_tables(sheets: dict[str, pd.DataFrame], codes: set[str]) -> dict[
 def load_misconduct(s: requests.Session, ref: dict, as_of: str, officers: dict | None) -> dict | None:
     codes = {x["code"] for x in ref["layers"]["police"]["areas"]}
     data: dict = defaultdict(dict)
+    newest: tuple[int, str] = (0, govuk.SITE + MISCONDUCT)
     for doc in govuk.documents(s, MISCONDUCT):
         m = re.search(r"year ending 31 March (\d{4})", doc["title"])
         if not m:
@@ -456,6 +462,7 @@ def load_misconduct(s: requests.Session, ref: dict, as_of: str, officers: dict |
         if not a:
             continue
         got = misconduct_tables(read_ods(s.get(a["url"], timeout=120).content, only={"MP1", "PC1a", "PC1"}), codes)
+        newest = max(newest, (year, govuk.SITE + doc["base_path"]))
         period = ys(year - 1)
         for key, vals in got.items():
             for code, v in vals.items():
@@ -477,7 +484,8 @@ def load_misconduct(s: requests.Session, ref: dict, as_of: str, officers: dict |
     notes = ("Home Office police misconduct statistics: officers and staff referred to misconduct meetings or hearings in cases "
              "finalised in the year ending March, and complaint cases and allegations about officers finalised in the year. "
              "Per 1,000 officers uses full-time equivalent officers at the end of the year.")
-    return series_dataset("misconduct", "Police misconduct and complaints (Home Office)", "Home Office", notes, series, data, names(ref), as_of, "Home Office")
+    return series_dataset("misconduct", "Police misconduct and complaints (Home Office)", "Home Office", notes, series, data, names(ref), as_of, "Home Office",
+                          newest[1])
 
 # --- All -----------------------------------------------------------------------------------------------------------
 

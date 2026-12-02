@@ -178,7 +178,7 @@ def build_datasets(long: pd.DataFrame, members: dict[str, set[str]], moved: dict
                      "trusts' figures are added to the trust that took them over. Income from 2019/20 is published as negative "
                      "numbers and shown here as positive. Blank: not collected that year, not applicable or not provided.")
             out.append({
-                "id": f"eric-{tid}-{g}", "builtin": "ERIC", "department": "health", "geography": g,
+                "id": f"eric-{tid}-{g}", "builtin": "ERIC", "department": "health", "geography": g, "source_url": SOURCE_URL,
                 "title": f"ERIC: {title} ({plural})",
                 "foi_reference": None, "authority": "NHS England (ERIC)", "period": span, "requested_on": None, "received_on": None,
                 "notes": notes, "columns": cols, "rows": rows, "unmatched": [],

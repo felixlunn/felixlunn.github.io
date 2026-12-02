@@ -54,7 +54,8 @@ def test_crown_court_backlog_by_force_with_shared_areas():
             rows.append([y, q, "x", "r", lcjb, "c", "3. Open", "02: Sexual offences - Adult Rape", 1])
             rows.append([y, q, "x", "r", lcjb, "c", "1. Receipts", "00: All offences", 5])
     df = pd.DataFrame(rows, columns=["year", "quarter", "receipt_type", "region", "lcjb_area", "crown_court", "rdos", "offence_group", "value"])
-    d = fj.crown_court_dataset(df, {"layers": {"police": {"areas": areas}}}, "2026-12-02")
+    d = fj.crown_court_dataset(df, {"layers": {"police": {"areas": areas}}}, "2026-12-02", "https://www.gov.uk/x")
+    assert d["source_url"] == "https://www.gov.uk/x"
     v = {r["code"]: r["values"] for r in d["rows"]}
     assert v["E23000001"]["open_2025"] == 900 and v["E23000001"]["open_20262"] == 900  # London's areas added up
     assert "open_2025" not in v["E23000034"] and v["E23000034"]["per_1k_2025"] == round(900 * 1000 / 9_010_000, 2)
