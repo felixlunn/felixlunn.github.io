@@ -143,6 +143,7 @@ export function DatasetView({ d: saved, ref_, shapes, seat, backend, canEdit, re
           <div className="foi-dh-text">
             <h2>{d.title}</h2>
             <div className="tiny muted">{[GEO[d.geography].label, d.authority, d.period || d.received_on].filter(Boolean).join(" · ")}</div>
+            {d.source_url && <SourceLink url={d.source_url} />}
           </div>
           <details className="foi-menu">
             <summary aria-label="More actions" title="Download, original file, delete">⋯</summary>
@@ -319,7 +320,8 @@ export function DatasetView({ d: saved, ref_, shapes, seat, backend, canEdit, re
               {d.period && <tr><th>Period covered</th><td>{d.period}</td></tr>}
               {d.requested_on && <tr><th>Request sent</th><td>{d.requested_on}</td></tr>}
               {d.received_on && <tr><th>Response received</th><td>{d.received_on}</td></tr>}
-              {d.builtin ? <tr><th>Source</th><td>{d.builtin}: public data, updated with the site's data (last {d.created_at.slice(0, 10)})</td></tr>
+              {d.builtin ? <tr><th>Source</th><td>{d.builtin}: public data, updated with the site's data (last {d.created_at.slice(0, 10)})
+                {d.source_url && <><br /><a href={d.source_url} target="_blank" rel="noopener noreferrer">{d.source_url}</a></>}</td></tr>
                 : <tr><th>Added by</th><td>{d.created_by_email || "unknown"} on {d.created_at.slice(0, 10)}</td></tr>}
             </tbody></table>
             {d.notes && <p className="small foi-notes">{d.notes}</p>}
@@ -343,6 +345,17 @@ export function DatasetView({ d: saved, ref_, shapes, seat, backend, canEdit, re
           </div>
         )}
       </section>
+    </div>
+  );
+}
+
+/** Where ready-made data was taken from: the publisher's page, opened in a new tab. */
+function SourceLink({ url }: { url: string }) {
+  let host = url;
+  try { host = new URL(url).hostname.replace(/^www\./, ""); } catch { /* shown as given */ }
+  return (
+    <div className="tiny foi-source">
+      Source: <a href={url} target="_blank" rel="noopener noreferrer" title={url}>{host} ↗</a>
     </div>
   );
 }

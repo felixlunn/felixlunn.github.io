@@ -61,13 +61,19 @@ def area_key(name: str) -> str:
 
 def find_tool(s: requests.Session) -> tuple[str, str]:
     """(xlsx URL, edition title) of the Crown Court receipts/disposals/open cases tool in the latest quarterly release."""
+    url, title, _ = find_tool_page(s)
+    return url, title
+
+
+def find_tool_page(s: requests.Session) -> tuple[str, str, str]:
+    """(xlsx URL, edition title, release page URL) of the Crown Court tool in the latest quarterly release."""
     docs = govuk.documents(s, COLLECTION)
     quarterly = sorted((d for d in docs if "criminal-court-statistics-quarterly" in d.get("base_path", "")),
                        key=lambda d: d.get("public_updated_at", ""), reverse=True)
     for d in quarterly[:3]:
         for a in govuk.attachments(s, d["base_path"]):
             if TOOL_TITLE in str(a.get("title", "")).lower() and str(a.get("url", "")).endswith(".xlsx"):
-                return a["url"], d.get("title", "")
+                return a["url"], d.get("title", ""), govuk.SITE + d["base_path"]
     raise LookupError("No Crown Court receipts/disposals/open cases tool found")
 
 

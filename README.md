@@ -249,7 +249,8 @@ figures in the others.
   seats each area covers.
 
 **Ready-made datasets.** Some public data appears in the FOI section without anyone uploading it, tagged with its
-source. These datasets can't be edited or deleted, and they are rebuilt with each refresh:
+source and linking to the page its figures were taken from (under the dataset's title, and in its About tab).
+These datasets can't be edited or deleted, and they are rebuilt with each refresh:
 - **police.uk** (Policing): crime by force, from the seat figures.
 - **Official statistics by force, council and youth justice service** (Policing/Justice; `datadash/sources/foi_police_stats.py`), each with every year so the
   % change and trend views work:

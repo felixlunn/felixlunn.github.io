@@ -88,6 +88,7 @@ export function normaliseDataset(raw: unknown, problems: Problems = []): Dataset
     unmatched: Array.isArray(o.unmatched) ? (o.unmatched as Dataset["unmatched"]) : [],
     summary: normaliseSummary(o.summary),
     ...(typeof o.builtin === "string" && o.builtin ? { builtin: o.builtin } : {}),
+    ...(typeof o.source_url === "string" && /^https:\/\//.test(o.source_url) ? { source_url: o.source_url } : {}),
     file_path: opt("file_path"), created_by: opt("created_by"), created_by_email: opt("created_by_email") ?? "",
     created_at: opt("created_at") ?? "", updated_at: opt("updated_at") ?? "",
   };

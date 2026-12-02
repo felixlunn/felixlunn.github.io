@@ -72,7 +72,7 @@ def latest_attachment(s: requests.Session, collection: str, title: re.Pattern, p
     for d in docs[:8]:
         for a in govuk.attachments(s, d["base_path"]):
             if title.search(a.get("title", "")) and a.get("url", "").startswith("http"):
-                return a
+                return {**a, "page": govuk.SITE + d["base_path"]}
     raise LookupError(f"No attachment matching {title.pattern} in {collection}")
 
 # --- Proven reoffending --------------------------------------------------------------------------------------------
@@ -105,11 +105,13 @@ def load_reoffending_table(s: requests.Session) -> pd.DataFrame:
     a = latest_attachment(s, REOFFENDING, re.compile(r"CSV format of (the )?data tool", re.I), prefer="October to December")
     z = zipfile.ZipFile(io.BytesIO(s.get(a["url"], timeout=300).content))
     name = next(n for n in z.namelist() if n.lower().endswith(".csv"))
-    t = pd.read_csv(z.open(name), low_memory=False)
-    return t[["Cohort", "Category", "Adult / Child", "Geography", "offenders", "reoffenders", "reoffences"]]
+    t = pd.read_csv(z.open(name), low_memory=False)[["Cohort", "Category", "Adult / Child", "Geography", "offenders", "reoffenders", "reoffences"]]
+    t.attrs["source_url"] = a["page"]
+    return t
 
 
 def adult_reoffending(t: pd.DataFrame, ref: dict, as_of: str) -> dict | None:
+    page = t.attrs.get("source_url", govuk.SITE + REOFFENDING)
     totals = reoffending_totals(t, "LTLA total", "Adult", area_index(ref, "council"), FORMER_COUNCILS)
     data: dict = defaultdict(dict)
     for key, (off, reoff, reoffences) in totals.items():
@@ -126,7 +128,7 @@ def adult_reoffending(t: pd.DataFrame, ref: dict, as_of: str) -> dict | None:
              "Published on 2019 council boundaries; councils merged since are added into their successor. Small councils "
              "have few offenders, so their rates move more from year to year.")
     d = series_dataset("reoffending", "Adult reoffending by council (MoJ)", "Ministry of Justice", notes, series, data,
-                       names(ref, "council"), as_of, "MoJ")
+                       names(ref, "council"), as_of, "MoJ", page)
     if d:
         d.update({"id": "justice-reoffending", "geography": "council"})
     return d
@@ -157,11 +159,13 @@ def yjb_tables(s: requests.Session) -> dict[str, pd.DataFrame]:
             continue
         t = raw.iloc[1:].copy()
         t.columns = [str(c).strip() for c in raw.iloc[0]]
+        t.attrs["source_url"] = a["page"]
         out[n.split("_")[0].lower()] = t  # children, offence, outcome
     return out
 
 
 def youth_justice(tables: dict[str, pd.DataFrame], reoffending: pd.DataFrame | None, ref: dict, as_of: str) -> dict | None:
+    page = next((t.attrs["source_url"] for t in tables.values() if "source_url" in t.attrs), govuk.SITE + YOUTH_JUSTICE)
     index = area_index(ref, "youth_justice")
     data: dict = {}
     if reoffending is not None:
@@ -184,7 +188,7 @@ def youth_justice(tables: dict[str, pd.DataFrame], reoffending: pd.DataFrame | N
              "(children cautioned, convicted or released from custody each calendar year who reoffended within a year). "
              "Counts are small in many areas, so year-to-year changes can be large.")
     d = series_dataset("youth-justice", "Youth justice by service (YJB, MoJ)", "Youth Justice Board", notes, series, data,
-                       names(ref, "youth_justice"), as_of, "YJB")
+                       names(ref, "youth_justice"), as_of, "YJB", page)
     if d:
         d.update({"id": "justice-youth", "geography": "yjs"})
     return d
@@ -204,7 +208,7 @@ def quarter_label(year, quarter) -> tuple[int, int]:
     return int(float(year)), q
 
 
-def crown_court_dataset(df: pd.DataFrame, ref: dict, as_of: str) -> dict | None:
+def crown_court_dataset(df: pd.DataFrame, ref: dict, as_of: str, source_url: str | None = None) -> dict | None:
     """Crown Court open cases, receipts and disposals by police force area: open cases at the end of each calendar
     year and in the latest quarter, receipts and disposals in each full year."""
     from .courts import area_key
@@ -268,18 +272,19 @@ def crown_court_dataset(df: pd.DataFrame, ref: dict, as_of: str) -> dict | None:
              "of London and one South Wales area covers South Wales, Gwent and Dyfed-Powys: their counts are shown on the "
              "Met and South Wales, and the rate per 1,000 residents on every force they cover.")
     ds = series_dataset("crown-court", "Crown Court backlog by area (MoJ)", "Ministry of Justice", notes, series, data,
-                        {a["code"]: a["name"] for a in ref["layers"]["police"]["areas"]}, as_of, "MoJ")
+                        {a["code"]: a["name"] for a in ref["layers"]["police"]["areas"]}, as_of, "MoJ",
+                        source_url or "https://www.gov.uk/government/collections/criminal-court-statistics")
     if ds:
         ds["id"] = "justice-crown-court"
     return ds
 
 
 def load_crown_court(s: requests.Session, ref: dict, as_of: str) -> dict | None:
-    from .courts import find_tool, read_pivot_cache
-    url, _ = find_tool(s)
+    from .courts import find_tool_page, read_pivot_cache
+    url, _, page = find_tool_page(s)
     r = s.get(url, timeout=300)
     r.raise_for_status()
-    return crown_court_dataset(read_pivot_cache(r.content), ref, as_of)
+    return crown_court_dataset(read_pivot_cache(r.content), ref, as_of, page)
 
 # --- All -----------------------------------------------------------------------------------------------------------
 
@@ -323,7 +328,7 @@ def demo_justice(ref: dict, rng) -> list[dict]:
               {"key": "offenders", "label": "Adult offenders in the year", "unit": "count", "direction": "neutral"}]
     out = []
     d = series_dataset("reoffending", "Adult reoffending by council (MoJ)", "Ministry of Justice", "SYNTHETIC demo data.", series, data_c,
-                       names(ref, "council"), "2026-11-01", "MoJ")
+                       names(ref, "council"), "2026-11-01", "MoJ", govuk.SITE + REOFFENDING)
     if d:
         out.append({**d, "id": "justice-reoffending", "geography": "council"})
     data_y: dict = defaultdict(dict)
@@ -334,7 +339,7 @@ def demo_justice(ref: dict, rng) -> list[dict]:
     series = [{"key": "reoffending", "label": "Children reoffending within a year (%)", "unit": "percent", "direction": "higher_worse"},
               {"key": "children", "label": "Children cautioned or sentenced", "unit": "count", "direction": "higher_worse"}]
     d = series_dataset("youth-justice", "Youth justice by service (YJB, MoJ)", "Youth Justice Board", "SYNTHETIC demo data.", series, data_y,
-                       names(ref, "youth_justice"), "2026-11-01", "YJB")
+                       names(ref, "youth_justice"), "2026-11-01", "YJB", govuk.SITE + YOUTH_JUSTICE)
     if d:
         out.append({**d, "id": "justice-youth", "geography": "yjs"})
     return out

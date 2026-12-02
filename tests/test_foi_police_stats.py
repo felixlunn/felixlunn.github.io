@@ -70,5 +70,9 @@ def test_series_become_year_columns_with_the_first_as_headline():
     assert [c["period"] for c in d["columns"]] == ["2023/24", "2024/25"] and d["columns"][0]["series"] == "A (%)"
     assert d["id"] == "police-x" and d["builtin"] == "Home Office" and d["period"] == "2023/24 to 2024/25"
     assert d["rows"][0]["values"] == {"a_202324": 1.0, "a_202425": 1.0}
+    assert d["source_url"] == ps.SOURCE_URL  # every ready-made dataset links to where it came from
+    d2 = ps.series_dataset("x", "X", "", "", [{"key": "a", "label": "A", "unit": "count", "direction": "neutral"}], data, {}, "2026-11-29",
+                           "Home Office", "https://www.gov.uk/government/statistics/police-workforce-open-data-tables")
+    assert d2["source_url"].endswith("/police-workforce-open-data-tables")
     assert ps.series_dataset("x", "X", "", "", [{"key": "a", "label": "A", "unit": "count", "direction": "neutral"}],
                              {"a": {("F1", "2025"): 1}}, {}, "2026-11-29", "Home Office") is None  # too few forces

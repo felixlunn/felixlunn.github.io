@@ -297,3 +297,6 @@
 .foi-seat-org { margin: 0 0 14px; }
 .foi-seat-org > .small { margin-bottom: 6px; }
 .foi-dh h2 .tag { vertical-align: middle; margin-left: 6px; }
+.foi-source { margin-top: 2px; }
+.foi-source a { color: var(--accent); }
+.foi-kv a { word-break: break-all; }

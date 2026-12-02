@@ -31,6 +31,7 @@ def _dataset(ds_id: str, title: str, period: str, notes: str, columns: list[dict
         "requested_on": None, "received_on": None, "notes": notes, "columns": columns, "rows": rows, "unmatched": [],
         "summary": None, "file_path": None, "created_by": None, "created_by_email": "police.uk",
         "created_at": f"{as_of}T00:00:00Z", "updated_at": f"{as_of}T00:00:00Z",
+        "source_url": SOURCE_URL,  # where the figures come from (shown as a link on the dataset)
     }
 
 
