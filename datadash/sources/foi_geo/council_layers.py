@@ -1,4 +1,4 @@
-"""Council areas and youth justice service areas for the FOI section's Policing and justice tab.
+"""Council areas and youth justice service areas for the FOI section's Policing/Justice tab.
 
 * Council areas: local authority districts (ONS boundaries), England and Wales, as the Ministry of Justice publishes
   proven reoffending by them.
